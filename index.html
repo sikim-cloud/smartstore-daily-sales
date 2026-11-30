@@ -473,8 +473,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         <li id="need-nsku"><span class="st"></span><div><b>N배송 주문 파일</b> <span class="fname">OrderSkuList.xlsx</span>
           <div class="path"><span>N배송</span><i>›</i><span>주문조회</span><i>›</i><span>지난주 월~일 (끝일이 00시 기준이라 넉넉히 잡고 확인)</span><i>›</i><span>엑셀다운</span></div>
           <small>일반배송 / N배송 구분용</small></div></li>
-        <li id="need-orders"><span class="st"></span><div><b>발주발송관리 파일</b> <span class="fname">스마트스토어_전체주문발주발송관리.xlsx · 비밀번호 1234</span>
-          <div class="path"><span>판매관리</span><i>›</i><span>발주(주문)확인/발송관리</span><i>›</i><span>결제일 · 지난주 월~일</span><i>›</i><span>엑셀다운</span></div>
+        <li id="need-orders"><span class="st"></span><div><b>주문조회 파일</b> <span class="fname">스마트스토어_주문조회_날짜.xlsx · 비밀번호 1234</span>
+          <div class="path"><span>판매관리</span><i>›</i><span>주문통합검색</span><i>›</i><span>지난주 월~일</span><i>›</i><span>엑셀다운</span></div>
+          <small><b>구매확정 주문까지 들어 있는 파일</b>이어야 합니다. ‘전체주문발주발송관리’ 파일은 구매확정 주문이 빠져서 신상 판매량이 적게 나옵니다.</small>
           <small>신상 타겟 매출 + 상품번호로 원가를 더 정확히 찾는 데 씀</small></div></li>
       </ol>
 
@@ -563,7 +564,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
 
     <!-- 신상 타겟 -->
     <section class="ch" id="w-target">
-      <div class="ch-head"><h2>신상 타겟 매출</h2><span id="tChip" class="chip idle">발주발송관리 파일 대기 중</span></div>
+      <div class="ch-head"><h2>신상 타겟 매출</h2><span id="tChip" class="chip idle">주문조회 파일 대기 중</span></div>
       <div class="panel">
         <div class="panel-head"><h3>raw 탭 붙여넣기 <span class="sub" id="tMeta">A~K열</span></h3>
           <div class="controls">
@@ -588,9 +589,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
           <h4><span class="step">1</span>정산 파일 · 매출, 수수료, 원가, 수량</h4>
           <div class="path"><span>스마트스토어센터</span><i>›</i><span>정산관리</span><i>›</i><span>정산 내역(일별/건별)</span><i>›</i><span>건별 정산내역</span><i>›</i><span>조회기간 기준: 결제일</span><i>›</i><span>지난주 월~일</span><i>›</i><span>검색 › 엑셀다운</span></div>
           <ul>
-            <li>정산상태가 <b>정산전 취소</b>, <b>빠른정산 회수</b>인 줄은 뺍니다. 빠른정산 · 일반정산 줄만 씁니다 (인수인계 시트 방식).</li>
+            <li>정산상태가 <b>정산전 취소</b>인 줄은 뺍니다. <b>빠른정산 회수</b>(빠른정산 뒤 취소된 건, 마이너스 금액)는 그대로 더해서 취소만큼 매출 · 판매량에서 빠지게 합니다.</li>
             <li>매출 = <b>정산기준금액</b> 합 (배송비 · 주문후 변동금액 줄 포함) · 수수료 = <b>Npay 수수료 + 매출 연동 수수료</b></li>
-            <li>총판매량 = <b>상품주문 줄 수</b> (수량 2개짜리 주문도 1줄 = 1개, 기존 시트 방식)</li>
+            <li>총판매량 = <b>상품주문 줄 수</b> (정산 파일에는 수량이 없어서 1줄 = 1개, 회수 줄은 -1)</li>
             <li>원가 = 상품명으로 아이템맵(스마트스토어 + N배송 시트)에서 원가를 찾아 × 줄 수. 못 찾은 상품은 아래 ‘원가 매칭’에 뜨니 원가를 직접 넣거나 아이템맵을 고쳐 다시 올리세요.</li>
           </ul>
         </div>
@@ -619,8 +620,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         </div>
         <div>
           <h4><span class="step">6</span>신상 타겟용 주문 파일</h4>
-          <div class="path"><span>스마트스토어센터</span><i>›</i><span>판매관리</span><i>›</i><span>발주(주문)확인/발송관리</span><i>›</i><span>결제일 · 지난주 월~일</span><i>›</i><span>엑셀 다운 (비밀번호 1234)</span></div>
-          <ul><li>상품번호 → 아이템맵 품번 → 신상 타겟 26FW 탭 목록에 있는 품번·컬러만 남깁니다. 아이템맵에 없으면 옵션의 ‘(품번)’ 표기, 상품명 끝 품번, 인벤토리 상품명 순으로 찾습니다. 옵션의 ‘(품번)’ 표기는 지우고 색상만 씁니다.</li>
+          <div class="path"><span>스마트스토어센터</span><i>›</i><span>판매관리</span><i>›</i><span>주문통합검색</span><i>›</i><span>지난주 월~일</span><i>›</i><span>엑셀 다운 (스마트스토어_주문조회_….xlsx · 비밀번호 1234)</span></div>
+          <ul><li><b>구매확정 주문까지 들어 있어야 합니다.</b> 전체주문발주발송관리 파일에는 구매확정 주문이 없어서 신상 판매량이 적게 나옵니다.</li>
+              <li>상품번호 → 아이템맵 품번 → 신상 타겟 26FW 탭 목록에 있는 품번·컬러만 남깁니다. 아이템맵에 없으면 옵션의 ‘(품번)’ 표기, 상품명 끝 품번, 인벤토리 상품명 순으로 찾습니다. 옵션의 ‘(품번)’ 표기는 지우고 색상만 씁니다.</li>
               <li>26FW에 없는 색(기존 모델의 기존 색)은 자동으로 빠지고 ‘빠진 주문’에 이유가 뜹니다.</li>
               <li>컬러는 26FW 표기로 맞춥니다(‘블랙-레더’ → ‘블랙’). 26FW 주간합계가 품번 + 컬러가 정확히 같은 줄만 더하기 때문입니다.</li></ul>
         </div>
@@ -1120,16 +1122,19 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   }
   function parseOrders(rows, hi, name) {
     const h = rows[hi].map(str), c = n => h.indexOf(n);
-    const need = ['상품주문번호', '상품번호', '상품명', '옵션정보', '수량', '주문상태', '결제일'];
-    const miss = need.filter(n => c(n) < 0); if (miss.length) throw new Error('발주발송관리 파일에 필요한 열이 없습니다: ' + miss.join(', '));
+    // 주문조회 파일(구매확정 포함)은 ‘결제일’ 대신 ‘주문일시’가 있음
+    const dc = c('결제일') >= 0 ? c('결제일') : c('주문일시');
+    const need = ['상품주문번호', '상품번호', '상품명', '옵션정보', '수량', '주문상태'];
+    const miss = need.filter(n => c(n) < 0); if (dc < 0) miss.push('결제일(또는 주문일시)');
+    if (miss.length) throw new Error('주문 파일에 필요한 열이 없습니다: ' + miss.join(', '));
     const lines = [];
     for (const r of rows.slice(hi + 1)) {
       if (!r || !r[c('상품주문번호')]) continue;
-      const d = r[c('결제일')];
+      const d = r[dc];
       lines.push({ po: str(r[c('상품주문번호')]), pid: str(r[c('상품번호')]).replace(/\.0+$/, ''), name: str(r[c('상품명')]), opt: str(r[c('옵션정보')]), qty: num(r[c('수량')]),
         st: str(r[c('주문상태')]) + ' ' + (c('주문세부상태') >= 0 ? str(r[c('주문세부상태')]) : ''), attr: c('배송속성') >= 0 ? str(r[c('배송속성')]) : '', date: d instanceof Date ? d : new Date(String(d).replace(/\./g, '-')) });
     }
-    return { name, lines };
+    return { name, lines, inq: c('결제일') < 0, confirmed: lines.filter(l => /구매확정/.test(l.st)).length };
   }
 
   // ---------- 계산 ----------
@@ -1161,8 +1166,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     const nset = W.nsku ? W.nsku.po : null;
     const ordAttr = new Map(); // 주문번호 → 'N' | 'G' | 'M'(섞임), 주문 상품 기준
     const oq = new Map(); if (W.orders) for (const l of W.orders.lines) oq.set(l.po, { qty: l.qty, attr: l.attr, pid: l.pid });
-    // 인수인계 기준: ‘정산전 취소’와 ‘빠른정산 회수’ 줄은 빼고, N배송 주문조회에 있는 주문번호의 줄(같은 주문의 일반 상품 · 배송비 포함)은 모두 N배송.
-    const live = S.lines.filter(l => !/취소|회수/.test(l.st));
+    // ‘정산전 취소’ 줄은 빼고, ‘빠른정산 회수’(빠른정산 후 취소된 건, 마이너스)는 그대로 더해 취소만큼 빠지게 함 (판매량도 -1).
+    // N배송 주문조회에 있는 주문번호의 줄(같은 주문의 일반 상품 · 배송비 포함)은 모두 N배송.
+    const live = S.lines.filter(l => !/취소/.test(l.st));
     const kindOfPo = l => nset ? (nset.has(l.po) ? 'N' : 'G') : (oq.get(l.po)?.attr && /N배송/.test(oq.get(l.po).attr) ? 'N' : 'G');
     for (const l of live) if (l.kind === '상품주문') { const k = kindOfPo(l), p = ordAttr.get(l.ord); ordAttr.set(l.ord, !p || p === k ? k : 'M'); }
     const kindOfOrd = l => W.nsku ? (W.nsku.ords.has(l.ord) ? 'N' : 'G') : (ordAttr.get(l.ord) === 'N' || ordAttr.get(l.ord) === 'M' ? 'N' : 'G');
@@ -1214,7 +1220,8 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       if (/취소/.test(l.st)) { skip.push(['취소', l]); continue; }
       if (!ref.im || !ref.fw) continue;
       const m = ref.im.pid[l.pid];
-      const colorRaw = (l.opt.match(/색상\s*:\s*([^/]+)/) || [, ''])[1].trim();
+      // 발주발송관리: ‘사이즈: 235 / 색상: 블랙’, 주문조회: ‘블랙’처럼 색만 있는 경우도 있음
+      const colorRaw = ((l.opt.match(/(?:색상|선택2)\s*:\s*([^/]+)/) || [, /:/.test(l.opt) ? '' : l.opt])[1] || '').trim();
       const optCode = (colorRaw.match(/\(([A-Za-z0-9]+)\)\s*$/) || [, ''])[1];
       const color = colorRaw.replace(/\s*\([^)]*\)\s*$/, '').trim();
       // 옵션에 적힌 (품번)이 26FW에 있으면 그게 실제 품번 (예: 포르테 스웨이드 = BSSDS4i153)
@@ -1292,7 +1299,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   }
   function renderTarget(t) {
     const chip = $('#tChip');
-    if (!t) { $('#tRows').innerHTML = '<tr><td colspan="9" class="hint">발주발송관리 파일을 올리면 신상만 골라냅니다. 아이템맵 · 신상 타겟 기준 파일도 필요해요.</td></tr>'; $('#tFoot').innerHTML = ''; $('#tCopy').disabled = true; $('#tDetail').hidden = true; chip.className = 'chip idle'; chip.textContent = '발주발송관리 파일 대기 중'; return; }
+    if (!t) { $('#tRows').innerHTML = '<tr><td colspan="9" class="hint">주문조회 파일을 올리면 신상만 골라냅니다. 아이템맵 · 신상 타겟 기준 파일도 필요해요.</td></tr>'; $('#tFoot').innerHTML = ''; $('#tCopy').disabled = true; $('#tDetail').hidden = true; chip.className = 'chip idle'; chip.textContent = '주문조회 파일 대기 중'; return; }
     if (!ref.im || !ref.fw) { $('#tRows').innerHTML = '<tr><td colspan="9" class="hint">아이템맵 · 신상 타겟 기준 파일을 먼저 올려주세요.</td></tr>'; $('#tCopy').disabled = true; chip.className = 'chip idle'; chip.textContent = '기준 파일 필요'; return; }
     chip.className = 'chip'; chip.textContent = t.label + ' · 신상 ' + t.out.reduce((s, r) => s + r[5], 0) + '개';
     $('#tRows').innerHTML = t.out.length ? t.out.map(r => '<tr>' + r.map((v, i) => i === 5 ? '<td class="num">' + v + '</td>' : '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="9" class="hint">이번 주 신상 판매가 없습니다.</td></tr>';
@@ -1327,6 +1334,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   function warnings(res, t) {
     const w = [];
     if (res) {
+      if (W.orders && !W.orders.confirmed) w.push(['err', '올린 주문 파일에 구매확정 주문이 하나도 없습니다 (전체주문발주발송관리 파일로 보임). 신상 판매량이 적게 나오니 주문통합검색의 주문조회 파일을 올려주세요.']);
       if (!W.nsku) w.push(['', 'N배송 주문 파일(OrderSkuList)이 없어서 N배송 구분을 발주발송관리 파일의 배송속성으로만 했습니다. N배송 주문조회 파일을 같이 올려주세요.']);
       if (!ref.im) w.push(['err', '아이템맵이 없어 원가를 계산하지 못했습니다. 아이템맵 엑셀을 같이 올려주세요.']);
       { const nf = res.miss.filter(m => !m.guess), ng = res.miss.filter(m => m.guess);
@@ -1334,9 +1342,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         if (ng.length) w.push(['', '상품명 일부로 원가를 추정한 상품 ' + ng.length + '개 · 아래 ‘원가 매칭’에서 맞는지 확인해 주세요.']); }
       if (res.dates.length) { const [m, s] = weekOf(toDate(res.dates[0])); const last = toDate(res.dates[res.dates.length - 1]); if (last > s) w.push(['', '정산 파일 결제일이 월~일 한 주를 넘습니다 (' + res.dates[0] + ' ~ ' + res.dates[res.dates.length - 1] + ').']); }
       if (!res.adAny) w.push(['', '광고비(CPC · GFA)를 넣으면 광고비 · 부가세 · 공헌이익이 맞춰집니다.']);
-      { const hs = S0 => S0 ? S0.lines.filter(l => /회수/.test(l.st)).length : 0, n = hs(W.settle);
-        w.push(['', '기존 시트 방식: 정산전 취소 · 빠른정산 회수 줄 ' + res.excluded + '줄 제외' + (n ? ' (회수 ' + n + '줄)' : '') + ', N배송 주문번호의 줄은 배송비 · 같이 산 일반 상품까지 N배송, 판매량은 상품주문 줄 수.']); }
-      if (res.mixed) w.push(['', 'N배송 주문에 같이 담긴 일반배송 상품 ' + res.mixed + '줄은 N배송 줄에 넣었습니다 (기존 시트 방식).']);
+      { const n = W.settle.lines.filter(l => /회수/.test(l.st)).length;
+        w.push(['', '정산전 취소 ' + res.excluded + '줄 제외' + (n ? ' · 빠른정산 회수 ' + n + '줄은 마이너스로 빼서 계산' : '') + ' · N배송 주문번호의 줄은 배송비 · 같이 산 일반 상품까지 N배송 · 판매량은 상품주문 줄 수.']); }
+      if (res.mixed) w.push(['', 'N배송 주문에 같이 담긴 일반배송 상품 ' + res.mixed + '줄은 N배송 줄에 넣었습니다.']);
       if (res.qtyGuess) w.push(['', '수량 2개 이상인 주문 ' + res.qtyGuess + '줄은 기존 시트처럼 1줄 = 1개로 셉니다.']);
     }
     if (t) {
@@ -1378,7 +1386,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     let hi;
     if ((hi = findHeader(rows, ['정산기준금액', '정산상태'])) >= 0) { W.settle = parseSettle(rows, hi, name); return '정산 파일'; }
     if ((hi = findHeader(rows, ['물류작업상태', '주문당 출고수량'])) >= 0) { W.nsku = parseNsku(rows, hi, name); return 'N배송 주문 파일'; }
-    if ((hi = findHeader(rows, ['주문상태', '배송속성'])) >= 0) { W.orders = parseOrders(rows, hi, name); return '발주발송관리 (신상용)'; }
+    if ((hi = findHeader(rows, ['주문상태', '배송속성'])) >= 0) { W.orders = parseOrders(rows, hi, name); return W.orders.inq ? '주문조회 (신상용)' : '발주발송관리 (신상용)'; }
     throw new Error('어떤 파일인지 알아보지 못했습니다. 정산 건별 내역 · N배송 주문조회 · 발주발송관리 · 아이템맵 · 신상 타겟 중 하나인지 확인해 주세요.');
   }
   async function handleWeekly(files) {
