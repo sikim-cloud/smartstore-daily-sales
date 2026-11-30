@@ -416,7 +416,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
               <label for="cpGmv">매출 (VAT제외) <input id="cpGmv" type="text" placeholder="지난주 7칸 붙여넣기 또는 합계" autocomplete="off"></label>
               <label for="cpAdDay">광고비 <input id="cpAdDay" type="text" placeholder="지난주 7칸 붙여넣기 또는 합계" autocomplete="off"></label>
             </div>
-            <span class="break" id="cpDayNote">DAY 시트에서 지난주 월~일 7칸을 복사해 붙이면 합계를 냅니다. 매출 → Deliver_REPORT 매출액 · 광고비 → 이익율 시트 · 주간 KPI 광고비.</span></article>
+            <span class="break" id="cpDayNote">DAY 시트에서 지난주 월~일 7칸을 복사해 붙이면 합계를 냅니다. 매출 → Deliver_REPORT 매출액(× 1.1) · 주간 KPI 통합 표 GMV · 광고비 → 주간 KPI 통합 표 광고비.</span></article>
           <article class="card"><h3><span class="step">설정</span>물류전사 % · 시트 행 번호</h3>
             <div class="inputs">
               <label for="cpShip">물류전사 % <input id="cpShip" type="text" inputmode="decimal" placeholder="예: 7" autocomplete="off"></label>
@@ -432,7 +432,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
           <thead><tr><th>항목</th><th class="num">주간이익 (CPC포함 전체)</th><th class="num">CPC 인입SKU</th><th class="num">키즈 CPC 인입SKU</th></tr></thead>
           <tbody id="cpSum"></tbody>
         </table></div>
-        <details id="cpMissD" hidden><summary>원가 · 공급가를 못 찾은 SKU <span class="sub" id="cpMissN"></span></summary><div class="tbl"><table><thead><tr><th>구분</th><th>SKU / 옵션ID</th><th>상품명</th><th class="num">수량</th><th>처리</th></tr></thead><tbody id="cpMiss"></tbody></table></div></details>
+        <details id="cpMissD" hidden><summary>원가 · 공급가 확인 필요 SKU <span class="sub" id="cpMissN"></span></summary><div class="tbl"><table><thead><tr><th>구분</th><th>SKU / 옵션ID</th><th>상품명</th><th class="num">수량</th><th>처리</th></tr></thead><tbody id="cpMiss"></tbody></table></div></details>
       </section>
 
       <section class="ch" id="cp-excel">
@@ -1441,7 +1441,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   const NEED = [
     ['week', '매주 올리는 파일', '쿠팡 서플라이 허브 · 일반계정, R계정 둘 다 (R은 R계정으로 다시 로그인해서)', [
       ['in', '입고상세내역', '일반 · R 2개', 'Coupang_Stocked_Data_List(날짜).xlsx', ['물류', '입고 상세내역', '기간: 지난주 월~일', '검색', '다운로드'], '매출(납품) · 판매량 · 원가총액 · Week 입고 Top20'],
-      ['po', '발주SKU리스트', '일반 · R × 2달 = 4개', 'PO_SKU_LIST_날짜.csv', ['물류', '발주SKU리스트', '1개월씩 2번 (오늘 기준 2달치)', '검색', '엑셀 다운로드'], '2.쿠팡발주서 시트 (납품율)'],
+      ['po', '발주SKU리스트', '일반 · R 2달치 (3~4개)', 'PO_SKU_LIST_날짜.csv', ['물류', '발주SKU리스트', '1개월씩 2번 (오늘 기준 2달치)', '검색', '엑셀 다운로드'], '2.쿠팡발주서 시트 (납품율)'],
       ['ana', '애널리틱스 기본 물류 지표', '일반 · R 2개', 'basic_operation_rocket_날짜.csv', ['애널리틱스', '프리미엄 데이터 2.0', '기본 물류 지표(Rocket)', '지난주 월~일', '다운로드'], '쿠팡재고 · 쿠팡 수불내역 시트'],
       ['ad', '광고보고서 (상품 단위)', '일반계정만 1개', 'A00207667_pa_daily_vendorItem_날짜.xlsx', ['광고관리 (쿠팡 애즈 센터)', '광고보고서', '매출성장광고보고서', '기간: 지난주 · 일별 · 캠페인 모두선택', '구조: 캠페인 › 광고그룹 › 상품', '보고서 만들기 › 다운로드'], 'CPC 인입SKU 이익 · 키즈 CPC'],
       ['stk', '셀메이트 재고', '1개', 'stk_stockList_날짜.csv', ['셀메이트', '재고관리', '재고 상품 관리', '재고 현황 목록', '확장필터 › 상품분류: 착한구두 · 리토', '검색 › 엑셀 다운로드 (양식: 재고확인)'], '2.재고현황 시트 (시간 꽤 걸림)'],
@@ -1454,7 +1454,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   ];
   function fileState(k) {
     const n = { in: F.in.length, po: F.po.length, ana: F.ana.length, ad: F.ad ? 1 : 0, stk: F.stk ? 1 : 0, im: REF.im ? 1 : 0, vi: REF.vi ? 1 : 0, inv: REF.inv ? 1 : 0 }[k];
-    const want = { in: 2, po: 4, ana: 2 }[k] || 1;
+    const want = { in: 2, po: 3, ana: 2 }[k] || 1;
     const names = { in: F.in, po: F.po, ana: F.ana }[k]?.map(x => x.name) || (k === 'ad' ? [F.ad?.name] : k === 'stk' ? [F.stk?.name] : k === 'vi' ? (REF.vi?.files || []) : [REF[k]?.file]);
     if (!n) return ['todo', '필요'];
     if (n < want) return ['todo', '✓ ' + n + '개 / ' + want + '개 · ' + (want - n) + '개 더 (R계정 등)'];
@@ -1471,7 +1471,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   const objs = (rows, hi) => { const h = rows[hi].map(str); return rows.slice(hi + 1).filter(r => r && r.some(v => v != null && v !== '')).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); };
   const clean = v => { let s = str(v); const m = s.match(/^="(.*)"$/s); if (m) s = m[1].replace(/""/g, '"'); else if (s.startsWith('=')) s = s.slice(1); return s; };
   function buildIm(wb) {
-    const out = { sku: {}, n: 0 }; let cs = [], ss = [];
+    const out = { sku: {}, code: {}, n: 0 }; let cs = [], ss = [];
     for (const sn of ['ITEM_LIST_쿠팡(로켓)전체상품 리스트', 'ITEM_LIST_AC', 'ITEM_LIST_리토']) {
       const ws = wb.Sheets[sn]; if (!ws) continue;
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
@@ -1482,6 +1482,8 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         const c = r[ix('원가')], s = r[ix('쿠팡 공급가')];
         if (sn.startsWith('ITEM_LIST_쿠팡')) { if (typeof c === 'number') cs.push(c); if (typeof s === 'number') ss.push(s); }
         if (!out.sku[sku]) out.sku[sku] = [typeof c === 'number' ? c : null, typeof s === 'number' ? s : null, str(r[ix('품번')]), ix('카테') >= 0 ? str(r[ix('카테')]) : ''];
+        // 품번 · 쿠팡품번 → 원가 · 공급가 (vi에 없는 새 광고상품을 상품명 속 품번으로 찾을 때)
+        if (typeof c === 'number' && typeof s === 'number') for (const k of ['품번', '쿠팡품번']) { const v = ix(k) >= 0 ? str(r[ix(k)]) : ''; if (v && !out.code[v]) out.code[v] = [c, s, sku]; }
         out.n++;
       }
     }
@@ -1579,6 +1581,12 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       for (const r of F.ad.rows) {
         const q = num(r['총 판매수량(1일)']), v = str(r['광고집행 옵션ID']).replace(/\.0+$/, ''), sku = REF.vi?.map[v];
         const s = sku ? skuInfo(sku) : {}; let c = s.cost, p = s.sup;
+        if (c == null || p == null) {
+          // vi에 없는 새 상품: 상품명 속 품번(쿠팡품번)으로 아이템맵에서 원가 · 공급가 찾기
+          const nm = str(r['광고집행 상품명']), byCode = REF.im?.code || {};
+          const hit = (nm.match(/[A-Za-z]{4,}[A-Za-z]*\d[A-Za-z]\d{2,}[A-Za-z0-9]*/g) || []).map(k => byCode[k]).find(Boolean);
+          if (hit) { c = hit[0]; p = hit[1]; if (q) { const m = miss[v] || (miss[v] = ['광고', v, nm, 0, '품번으로 찾음 · vi 업데이트 권장', 1]); m[3] += q; } }
+        }
         if ((c == null || p == null) && q) { const m = miss[v] || (miss[v] = ['광고', v + (sku ? ' → ' + sku : ''), r['광고집행 상품명'], 0, sku ? '아이템맵에 없음 → 평균값' : 'vi에 없음 → 평균값']); m[3] += q; }
         if (c == null) c = REF.im?.avgC || 0; if (p == null) p = REF.im?.avgS || 0;
         const add = (o) => { o.C += p * q; o.D += q; o.E += c * q; o.G += num(r['광고비']); o.K += num(r['총 전환매출액(1일)']); };
@@ -1586,7 +1594,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         if (KIDS_KW.some(k => str(r['광고집행 상품명']).includes(k))) add(KC);
       }
       R.miss.push(...Object.values(miss));
-      for (const o of [C, KC]) { o.F = (R.W?.unit || 0) * o.D; o.H = o.C - (o.E + o.F + o.G); o.I = o.D ? o.H / o.D : 0; o.J = o.C ? o.H / o.C : 0; o.L = o.G ? o.K / o.G : 0; o.M = o.G ? o.H / o.G : 0; }
+      for (const o of [C, KC]) { o.F = (o === KC ? Math.round(R.W?.unit || 0) : (R.W?.unit || 0)) * o.D; o.H = o.C - (o.E + o.F + o.G); o.I = o.D ? o.H / o.D : 0; o.J = o.C ? o.H / o.C : 0; o.L = o.G ? o.K / o.G : 0; o.M = o.G ? o.H / o.G : 0; }
       R.C = C; R.KC = KC;
       if (!REF.vi || !REF.im) R.warn.push(['err', 'vi 파일 · 쿠팡 ITEM MAP이 있어야 CPC 인입SKU 원가 · 공급가를 계산합니다.']);
     }
@@ -1612,7 +1620,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     if (REF.inv) R.wh = REF.inv.rows;
     // 입력값
     R.gmv = sumInput('#cpGmv'); R.adDay = sumInput('#cpAdDay');
-    if (R.W && R.adDay != null) { const W = R.W; R.M = { C: W.C, D: W.D, G: W.E, I: Math.round(W.F), J: R.adDay }; R.M.base = Math.round(R.M.C - R.M.G - R.M.I - R.M.J); R.M.N = Math.round(R.M.base / 11); R.M.P = R.M.base - R.M.N; R.M.Q = R.M.D ? R.M.P / R.M.D : 0; R.M.R = R.M.C ? R.M.P / R.M.C : 0; }
+    if (R.W && F.ad) { const W = R.W; R.M = { C: W.C, D: W.D, G: W.E, I: Math.round(W.F), J: Math.round(W.G) }; R.M.base = Math.round(R.M.C - R.M.G - R.M.I - R.M.J); R.M.N = Math.round(R.M.base / 11); R.M.P = R.M.base - R.M.N; R.M.Q = R.M.D ? R.M.P / R.M.D : 0; R.M.R = R.M.C ? R.M.P / R.M.C : 0; }
     return R;
   }
 
@@ -1667,14 +1675,14 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     const chip = $('#cpChip'); chip.className = R.week ? 'chip' : 'chip idle'; chip.textContent = R.week ? R.week + ' · ' + R.period : '입고상세내역 대기 중';
     $('#cpMissD').hidden = !R.miss.length; $('#cpMissN').textContent = '· ' + R.miss.length + '개';
     $('#cpMiss').innerHTML = R.miss.map(m => '<tr><td>' + esc(m[0]) + '</td><td>' + esc(m[1]) + '</td><td>' + esc(m[2]) + '</td><td class="num">' + fmt(m[3]) + '</td><td>' + esc(m[4]) + '</td></tr>').join('');
-    $('#cpDayNote').textContent = (R.gmv != null || R.adDay != null) ? '합계: 매출 ' + (R.gmv != null ? fmt(R.gmv) : '-') + ' · 광고비 ' + (R.adDay != null ? fmt(R.adDay) : '-') : 'DAY 시트에서 지난주 월~일 7칸을 복사해 붙이면 합계를 냅니다. 매출 → Deliver_REPORT 매출액 · 광고비 → 이익율 시트 · 주간 KPI 광고비.';
+    $('#cpDayNote').textContent = (R.gmv != null || R.adDay != null) ? '합계: 매출 ' + (R.gmv != null ? fmt(R.gmv) : '-') + ' · 광고비 ' + (R.adDay != null ? fmt(R.adDay) : '-') : 'DAY 시트에서 지난주 월~일 7칸을 복사해 붙이면 합계를 냅니다. 매출 → Deliver_REPORT 매출액(× 1.1) · 주간 KPI 통합 표 GMV · 광고비 → 주간 KPI 통합 표 광고비.';
     // 엑셀 통합
     const wk = R.week || '(이번 주차)';
     const S = rawSteps(R, false);
-    COPY.dG = R.gmv != null ? String(Math.round(R.gmv)) : ''; COPY.dK = String(num($('#cpPromo').value)); COPY.dL = R.adSum != null ? String(Math.round(R.adSum)) : ''; COPY.dN = String(num($('#cpReview').value));
+    R.gmvV = R.gmv != null ? Math.floor(R.gmv * 1.1) : null; COPY.dG = R.gmvV != null ? String(R.gmvV) : ''; COPY.dK = String(num($('#cpPromo').value)); COPY.dL = R.adSum != null ? String(Math.round(R.adSum)) : ''; COPY.dN = String(num($('#cpReview').value));
     S.push({ no: '7', title: 'Deliver_REPORT · 납품율 표', off: !F.ad, tgt: ['Deliver_REPORT 시트', '위쪽 표', 'B열 ' + wk + ' 줄'],
-      how: ['표에서 <b>수식이 없는 칸</b>(매출액 · 프로모션비용 · 쿠팡CPC · 리뷰/슬롯)을 한 칸씩 위로 끌어올리기 → 맨 아래 ' + wk + ' 줄이 비게 됨', 'G열 매출액, K열 프로모션비용, L열 쿠팡CPC, N열 리뷰/슬롯에 아래 값 넣기'],
-      body: kv([['G 매출액', R.gmv != null ? fmt(R.gmv) : '② CPC REPORT 매출 입력'], ['K 프로모션비용', fmt(num($('#cpPromo').value))], ['L 쿠팡CPC', R.adSum != null ? fmt(R.adSum) : '광고보고서 필요'], ['N 리뷰/슬롯', fmt(num($('#cpReview').value))]]),
+      how: ['표에서 <b>수식이 없는 칸</b>(매출액 · 프로모션비용 · 쿠팡CPC · 리뷰/슬롯)을 한 칸씩 위로 끌어올리기 → 맨 아래 ' + wk + ' 줄이 비게 됨', 'G열 매출액(CPC REPORT 매출 × 1.1, VAT포함), K열 프로모션비용, L열 쿠팡CPC(광고보고서 광고비 합계), N열 리뷰/슬롯에 아래 값 넣기'],
+      body: kv([['G 매출액 (VAT포함 = 매출 × 1.1)', R.gmvV != null ? fmt(R.gmvV) : '② CPC REPORT 매출 입력'], ['K 프로모션비용', fmt(num($('#cpPromo').value))], ['L 쿠팡CPC', R.adSum != null ? fmt(R.adSum) : '광고보고서 필요'], ['N 리뷰/슬롯', fmt(num($('#cpReview').value))]]),
       btns: [['G 매출액', 'dG', R.gmv == null], ['K 프로모션', 'dK', false], ['L 쿠팡CPC', 'dL', R.adSum == null], ['N 리뷰/슬롯', 'dN', false]] });
     COPY.wCG = W ? [Math.round(W.C), W.D, Math.round(W.E), W.F.toFixed(2), Math.round(W.G)].join('\t') : '';
     S.push({ no: '8', title: 'Deliver_REPORT · 주간이익(CPC포함 전체)', off: !W, tgt: ['Deliver_REPORT 시트', '주간이익(CPC포함 전체) 표', wk + ' 줄 C열'],
@@ -1705,18 +1713,18 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     const M = R.M, rn = num($('#cpRow').value), G = [];
     COPY.gRow = M && rn ? ['쿠팡', R.period, Math.round(M.C), M.D, '', '', Math.round(M.G), '', M.I, M.J, '', '', '', M.N, '', '=C' + rn + '-G' + rn + '-E' + rn + '-J' + rn + '-I' + rn + '-N' + rn + '-O' + rn + '-K' + rn + '-L' + rn + '-M' + rn, '=IFERROR(P' + rn + '/D' + rn + ',0)', '=IFERROR(P' + rn + '/C' + rn + ',0)'].join('\t') : '';
     G.push({ no: 'G1', title: '[sales] 채널별 주간 이익율 · 쿠팡 행', off: !M, tgt: ['주간CM 탭', '판매기간 ' + (R.period || '') + ' · ‘쿠팡’ 행'],
-      how: ['② 이익율 행에 번호를 넣으면 A~R열을 기존 행과 같은 모양(P~R 수식)으로 한 줄 복사', '또는 칸마다 값 넣기: C 매출 · D 판매량 · G 원가총액 · I 배송비 · J 광고비(CPC REPORT DAY 광고비) · N 부가세'],
-      body: M ? kv([['C 매출', fmt(M.C)], ['D 판매량', fmt(M.D)], ['G 원가총액', fmt(M.G)], ['I 배송비', fmt(M.I)], ['J 광고비', fmt(M.J)], ['N 부가세', fmt(M.N)], ['공헌이익', fmt(M.P)], ['개당', fmt(M.Q)], ['이익율', pct(M.R)]]) : '<p class="hint">입고상세내역 + ② CPC REPORT 광고비가 있어야 계산됩니다.</p>',
+      how: ['② 이익율 행에 번호를 넣으면 A~R열을 기존 행과 같은 모양(P~R 수식)으로 한 줄 복사', '또는 칸마다 값 넣기: C 매출 · D 판매량 · G 원가총액 · I 배송비 · J 광고비(= 납품율 엑셀 주간이익 광고비: 프로모션 + 쿠팡CPC + 리뷰/슬롯) · N 부가세'],
+      body: M ? kv([['C 매출', fmt(M.C)], ['D 판매량', fmt(M.D)], ['G 원가총액', fmt(M.G)], ['I 배송비', fmt(M.I)], ['J 광고비', fmt(M.J)], ['N 부가세', fmt(M.N)], ['공헌이익', fmt(M.P)], ['개당', fmt(M.Q)], ['이익율', pct(M.R)]]) : '<p class="hint">입고상세내역 + 광고보고서가 있어야 계산됩니다.</p>',
       btns: [['A~R 한 줄 복사', 'gRow', !(M && rn)]] });
     COPY.gLN = M ? [Math.round(M.Q), M.R, M.D].join('\t') : ''; COPY.gQR = M && C ? [M.J, C.L].join('\t') : '';
     G.push({ no: 'G2', title: '[SALES] 주간 KPI · 쿠팡로켓배송 (입고기준)', off: !M, tgt: ['주간 KPI 탭', '22행 쿠팡로켓배송 (입고기준)'],
-      how: ['<b>L22</b>에 Margin/Q · 이익율 · 판매수량 (L~N)', '<b>Q22</b>에 광고비 · 직접 ROAS (Q~R) · ROAS = CPC 인입SKU 판매액 ÷ 광고비'],
+      how: ['<b>L22</b>에 Margin/Q · 이익율 · 판매수량 (L~N)', '<b>Q22</b>에 광고비 · 직접 ROAS (Q~R) · 광고비 = 이익율 시트 J와 같은 값 (프로모션 + 쿠팡CPC + 리뷰/슬롯) · ROAS = CPC 인입SKU 판매액 ÷ 쿠팡CPC 광고비'],
       body: M ? kv([['L Margin/Q', fmt(M.Q)], ['M 이익율', pct(M.R)], ['N 판매수량', fmt(M.D)], ['Q 광고비', fmt(M.J)], ['R 직접 ROAS', C ? pct(C.L) : '광고보고서 필요']]) : '',
       btns: [['L~N 복사', 'gLN', !M], ['Q~R 복사', 'gQR', !(M && C)]] });
     COPY.gGmv = R.gmv != null ? String(Math.round(R.gmv)) : ''; COPY.gAd = R.adDay != null ? String(Math.round(R.adDay)) : '';
     G.push({ no: 'G3', title: '[SALES] 주간 KPI · 쿠팡 로켓배송 현황 (통합) 표', tgt: ['주간 KPI 탭', '쿠팡 로켓배송 현황 (통합) 표', '맨 아래 ' + wk + ' 줄'],
-      how: ['발주량 · 확정수량 · 입고수량 · 납품율: 통합 엑셀을 새로고침한 뒤 Deliver_REPORT 위쪽 납품율 표의 ' + wk + ' 줄 값을 옮겨 적기', 'GMV = [SALES] 쿠팡 CPC REPORT › DAY › VAT제외 지난주 합계 (② CPC REPORT 매출)', '광고비 = [SALES] 쿠팡 CPC REPORT › DAY › 광고비 지난주 합계 (② CPC REPORT 광고비)'],
-      body: kv([['GMV', R.gmv != null ? fmt(R.gmv) : '② 입력 필요'], ['광고비', R.adDay != null ? fmt(R.adDay) : '② 입력 필요']]),
+      how: ['발주량 · 확정수량 · 입고수량 · 납품율: 통합 엑셀을 새로고침한 뒤 Deliver_REPORT 위쪽 납품율 표의 ' + wk + ' 줄 값을 옮겨 적기', 'GMV = [SALES] 쿠팡 CPC REPORT › DAY › VAT제외 지난주 합계 (② CPC REPORT 매출)', '광고비 = [SALES] 쿠팡 CPC REPORT › DAY › 광고비(총비용) 지난주 합계 (② CPC REPORT 광고비) · 이익율 시트 J · 22행 Q 광고비와는 다른 값'],
+      body: kv([['GMV', R.gmv != null ? fmt(R.gmv) : '② 입력 필요'], ['ROAS (GMV ÷ 광고비)', R.gmv != null && R.adDay ? pct(R.gmv / R.adDay) : '② 입력 필요'], ['광고비', R.adDay != null ? fmt(R.adDay) : '② 입력 필요'], ['참고 · 판매수량 (애널리틱스)', R.sales ? fmt(R.sales.qty) : '애널리틱스 필요']]),
       btns: [['GMV 복사', 'gGmv', R.gmv == null], ['광고비 복사', 'gAd', R.adDay == null]] });
     $('#cpGs').innerHTML = G.map(stepHtml).join('');
     // 경고
