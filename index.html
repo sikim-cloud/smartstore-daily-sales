@@ -622,8 +622,8 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
           <h4><span class="step">6</span>신상 타겟용 주문 파일</h4>
           <div class="path"><span>스마트스토어센터</span><i>›</i><span>판매관리</span><i>›</i><span>주문통합검색</span><i>›</i><span>지난주 월~일</span><i>›</i><span>엑셀 다운 (스마트스토어_주문조회_….xlsx · 비밀번호 1234)</span></div>
           <ul><li><b>구매확정 주문까지 들어 있어야 합니다.</b> 전체주문발주발송관리 파일에는 구매확정 주문이 없어서 신상 판매량이 적게 나옵니다.</li>
-              <li>상품번호 → 아이템맵 품번 → 신상 타겟 26FW 탭 목록에 있는 품번·컬러만 남깁니다. 아이템맵에 없으면 옵션의 ‘(품번)’ 표기, 상품명 끝 품번, 인벤토리 상품명 순으로 찾습니다. 옵션의 ‘(품번)’ 표기는 지우고 색상만 씁니다.</li>
-              <li>26FW에 없는 색(기존 모델의 기존 색)은 자동으로 빠지고 ‘빠진 주문’에 이유가 뜹니다.</li>
+              <li>상품번호 → 아이템맵 품번이 신상 타겟 26FW 탭 목록에 있으면 신상입니다 (색은 따지지 않음). 아이템맵에 없으면 옵션의 ‘(품번)’ 표기, 상품명 끝 품번, 인벤토리 상품명 순으로 찾습니다.</li>
+              <li>컬러는 옵션 색상 그대로 씁니다 (예: 블랙-레더, 브라운-스웨이드). 옵션 끝 ‘(품번)’ 표기만 지웁니다. 취소 · 미결제취소 주문은 뺍니다.</li>
               <li>컬러는 26FW 표기로 맞춥니다(‘블랙-레더’ → ‘블랙’). 26FW 주간합계가 품번 + 컬러가 정확히 같은 줄만 더하기 때문입니다.</li></ul>
         </div>
         <div>
@@ -1222,19 +1222,17 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       const m = ref.im.pid[l.pid];
       // 발주발송관리: ‘사이즈: 235 / 색상: 블랙’, 주문조회: ‘블랙’처럼 색만 있는 경우도 있음
       const colorRaw = ((l.opt.match(/(?:색상|선택2)\s*:\s*([^/]+)/) || [, /:/.test(l.opt) ? '' : l.opt])[1] || '').trim();
-      const optCode = (colorRaw.match(/\(([A-Za-z0-9]+)\)\s*$/) || [, ''])[1];
-      const color = colorRaw.replace(/\s*\([^)]*\)\s*$/, '').trim();
-      // 옵션에 적힌 (품번)이 26FW에 있으면 그게 실제 품번 (예: 포르테 스웨이드 = BSSDS4i153)
-      const c0 = [optCode, m?.code, m?.alt, codeIn(l.name), !m ? costOf(l.name).code : null].filter(Boolean);
+      const optCode = (colorRaw.match(/\(([A-Za-z0-9]+)\)?\s*$/) || [, ''])[1];
+      const color = colorRaw.replace(/\s*\([^)]*\)?\s*$/, '').trim();
+      // 수기 방식: 상품번호 → 아이템맵 품번이 신상 목록에 있으면 신상 (색은 따지지 않음). 아이템맵에 없을 때만 옵션 (품번) · 상품명 품번 순으로 찾음.
+      const c0 = [m?.code, m?.alt, optCode, codeIn(l.name), !m ? costOf(l.name).code : null].filter(Boolean);
       const cands = [...c0, ...c0.map(c => ref.alias?.code[c]).filter(Boolean)];
       const code = cands.find(c => ref.fw.codes[c]);
       if (!m && !code && !cands.length) unmapped.set(l.pid, l.name);
       if (!code) { skip.push([m || cands.length ? '신상 아님' : '아이템맵에 상품번호 없음', l]); continue; }
-      const e = ref.fw.codes[code], base = color.split('-')[0].trim();
-      if (e.colors.length && !e.colors.includes(color) && !e.colors.includes(base)) { skip.push(['26FW에 없는 색 (' + e.colors.join('·') + ')', l]); continue; }
-      // 26FW 탭은 컬러를 정확히 같은 글자로 집계(SUMIFS)하므로 ‘블랙-레더’ → ‘블랙’처럼 26FW 표기로 맞춤
-      const outColor = e.colors.includes(color) ? color : e.colors.includes(base) ? base : color;
-      out.push([label, wk, month, e.season, code, l.qty, outColor, '스토어팜', '3자채널']);
+      const e = ref.fw.codes[code];
+      // 컬러는 옵션 색상 그대로 (예: 블랙-레더, 브라운-스웨이드). 옵션 끝 (품번)만 지움.
+      out.push([label, wk, month, e.season, code, l.qty, color, '스토어팜', '3자채널']);
     }
     out.sort((a, b) => a[3].localeCompare(b[3]) || a[4].localeCompare(b[4]) || a[6].localeCompare(b[6]));
     return { out, skip, unmapped, label, lines: O.lines.length, liveN: live.length };
