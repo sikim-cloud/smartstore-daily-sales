@@ -1212,7 +1212,9 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     const O = W.orders; if (!O) return null;
     const out = [], skip = [], unmapped = new Map();
     const live = O.lines.filter(l => !/취소/.test(l.st));
-    const d0 = live.map(l => l.date).filter(d => d && !isNaN(d)).sort((a, b) => a - b)[0];
+    // 주문조회 파일은 주문일시라 결제일보다 앞선 주문(무통장 등)이 섞일 수 있음 → 가장 많은 주를 그 주로 봄
+    const wkCnt = new Map(); for (const l of live) if (l.date && !isNaN(l.date)) { const k = +weekOf(l.date)[0].setHours(0, 0, 0, 0); wkCnt.set(k, (wkCnt.get(k) || 0) + 1); }
+    const d0 = wkCnt.size ? new Date([...wkCnt].sort((a, b) => b[1] - a[1])[0][0]) : null;
     const [mon, sun] = d0 ? weekOf(d0) : [null, null];
     const yymmdd = d => String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     const label = mon ? yymmdd(mon) + '-' + yymmdd(sun) : '', wk = mon ? weeknum2(mon) : '', month = mon ? (mon.getMonth() + 1) + '월' : '';
@@ -1227,8 +1229,10 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       // 수기 방식: 상품번호 → 아이템맵 품번이 신상 목록에 있으면 신상 (색은 따지지 않음). 아이템맵에 없을 때만 옵션 (품번) · 상품명 품번 순으로 찾음.
       const c0 = [m?.code, m?.alt, optCode, codeIn(l.name), !m ? costOf(l.name).code : null].filter(Boolean);
       const cands = [...c0, ...c0.map(c => ref.alias?.code[c]).filter(Boolean)];
-      const code = cands.find(c => ref.fw.codes[c]);
-      if (!m && !code && !cands.length) unmapped.set(l.pid, l.name);
+      let code = cands.find(c => ref.fw.codes[c]);
+      // 아이템맵에 상품번호가 없고 상품명 품번에 오타가 있는 경우 (예: 체밍 ‘WTSDR4i1755’ → WTSDR4i175): 신상 품번 + 1~2글자면 그 품번으로 보고 경고
+      if (!m && !code) code = Object.keys(ref.fw.codes).find(fc => cands.some(c => c.startsWith(fc) && c.length - fc.length <= 2));
+      if (!m) { const u = unmapped.get(l.pid) || { name: l.name, code: code || '', q: 0 }; u.q += l.qty; unmapped.set(l.pid, u); }
       if (!code) { skip.push([m || cands.length ? '신상 아님' : '아이템맵에 상품번호 없음', l]); continue; }
       const e = ref.fw.codes[code];
       // 컬러는 옵션 색상 그대로 (예: 블랙-레더, 브라운-스웨이드). 옵션 끝 (품번)만 지움.
@@ -1346,7 +1350,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       if (res.qtyGuess) w.push(['', '수량 2개 이상인 주문 ' + res.qtyGuess + '줄은 기존 시트처럼 1줄 = 1개로 셉니다.']);
     }
     if (t) {
-      if (t.unmapped.size) w.push(['', '아이템맵 · 인벤토리 어디서도 품번을 못 찾은 상품번호 ' + t.unmapped.size + '개: ' + [...t.unmapped].map(([p, n]) => p + ' ' + n).join(' / ') + ' · 신상이면 아이템맵에 추가 후 다시 올려주세요.']);
+      if (t.unmapped.size) w.push(['err', '아이템맵에 없는 상품번호 ' + t.unmapped.size + '개 · 아이템맵에 추가해 주세요: ' + [...t.unmapped].map(([p, u]) => p + ' ' + u.name + ' (' + u.q + '개' + (u.code ? ', 상품명 품번으로 ' + u.code + ' 신상에 넣음 · 맞는지 확인' : ', 품번 못 찾음 · 신상이면 직접 추가') + ')').join(' / ')]);
     }
     return w;
   }
