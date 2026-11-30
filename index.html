@@ -261,6 +261,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       </article>
     </div>
     <div id="ssTotal" class="total"></div>
+    <div id="ssByDate" class="panel" hidden></div>
     <details id="ssDetail" hidden>
       <summary>주문 상세 보기 <span id="ssCount" class="sub"></span></summary>
       <div class="tbl" id="rows"><table>
@@ -274,7 +275,8 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         <div>
           <h4>파일 받기</h4>
           <div class="path"><span>스마트스토어센터</span><i>›</i><span>판매관리</span><i>›</i><span>발주(주문)확인/발송관리</span><i>›</i><span>결제일 · 전날 하루로 설정</span><i>›</i><span>엑셀 다운</span></div>
-          <ul><li>파일 비밀번호는 <b>1234</b>. 잠긴 파일 그대로 올리면 됩니다.</li></ul>
+          <ul><li>파일 비밀번호는 <b>1234</b>. 잠긴 파일 그대로 올리면 됩니다.</li>
+              <li>월요일처럼 여러 날을 적을 때는 결제일을 <b>금~일 한 번에</b> 설정해서 받아도 됩니다. 결제일별로 나눠서 보여줍니다.</li></ul>
         </div>
         <div>
           <h4>계산 기준</h4>
@@ -721,7 +723,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     const miss = need.filter(n => !head.includes(n));
     if (miss.length) throw new Error('필요한 열이 없습니다: ' + miss.join(', '));
     const c = n => head.indexOf(n);
-    const out = { G: { amt: 0, ship: 0, qty: 0, n: 0 }, N: { amt: 0, ship: 0, qty: 0, n: 0 }, lines: [], dates: new Set(), excluded: 0, others: new Set() };
+    const out = { G: { amt: 0, ship: 0, qty: 0, n: 0 }, N: { amt: 0, ship: 0, qty: 0, n: 0 }, lines: [], dates: new Set(), byDate: {}, excluded: 0, others: new Set() };
     for (const r of rows.slice(hi + 1)) {
       if (!r || r.every(v => v == null || v === '')) continue;
       const attr = String(r[c('배송속성')] ?? '').trim(), st = String(r[c('주문상태')] ?? '').trim();
@@ -733,8 +735,12 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       if (line.excl) { out.excluded++; continue; }
       const t = out[line.key]; t.amt += line.amt; t.ship += line.ship; t.qty += line.qty; t.n++;
       const pd = c('결제일') >= 0 ? r[c('결제일')] : null;
-      if (pd instanceof Date) out.dates.add(pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0'));
-      else if (pd) out.dates.add(String(pd).slice(0, 10));
+      const dk = pd instanceof Date ? pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0') : pd ? String(pd).slice(0, 10).replace(/\./g, '-') : '';
+      if (dk) {
+        out.dates.add(dk);
+        const d = out.byDate[dk] || (out.byDate[dk] = { G: { amt: 0, ship: 0, qty: 0 }, N: { amt: 0, ship: 0, qty: 0 } });
+        const dt = d[line.key]; dt.amt += line.amt; dt.ship += line.ship; dt.qty += line.qty;
+      }
     }
     return out;
   }
@@ -759,7 +765,17 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     $('#ssCount').textContent = '· ' + res.lines.length + '줄';
     $('#ssDetail').hidden = false;
     const warns = [];
-    if (dates.length > 1) warns.push('스마트스토어: 결제일이 ' + dates.length + '일에 걸쳐 있습니다 (' + dates.join(', ') + '). 날짜를 전날 하루로 설정했는지 확인해 주세요.');
+    // 결제일이 여러 날이면 (주말 몰아서 등) 날짜별로 나눠서 보여주기
+    const bd = $('#ssByDate');
+    if (dates.length > 1) {
+      const cellBtn = (v, unit) => '<td class="num">' + fmt(v) + '<span class="unit">' + unit + '</span> <button class="copy" type="button" data-val="' + Math.round(v) + '">복사</button></td>';
+      bd.innerHTML = '<div class="panel-head"><h3>결제일별 나눠 보기 <span class="sub">' + dates.length + '일 · 위 카드는 전체 합계</span></h3></div>' +
+        '<div class="tbl"><table><thead><tr><th>결제일</th><th class="num">일반배송 매출</th><th class="num">일반배송 수량</th><th class="num">N배송 매출</th><th class="num">N배송 수량</th></tr></thead><tbody>' +
+        dates.map(d => { const x = res.byDate[d]; const w = ['일', '월', '화', '수', '목', '금', '토'][new Date(d + 'T00:00:00').getDay()];
+          return '<tr><td>' + esc(d.slice(5).replace('-', '/')) + ' (' + w + ')</td>' + cellBtn(x.G.amt + x.G.ship, '원') + cellBtn(x.G.qty, '개') + cellBtn(x.N.amt + x.N.ship, '원') + cellBtn(x.N.qty, '개') + '</tr>'; }).join('') +
+        '</tbody></table></div><p class="hint">매출 = 최종 상품별 총 주문금액 + 배송비 합계 · 결제취소 · 입금대기 제외. 날짜마다 데일리 퍼포먼스 / 마켓 애널리틱스 해당 날짜 칸에 적으세요.</p>';
+      bd.hidden = false;
+    } else { bd.hidden = true; bd.innerHTML = ''; }
     if (res.others.size) warns.push('스마트스토어: 처음 보는 배송속성은 일반배송에 넣었습니다: ' + [...res.others].join(', '));
     return warns;
   }
