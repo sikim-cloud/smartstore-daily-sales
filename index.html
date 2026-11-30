@@ -515,7 +515,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
           <label for="adCpc">CPC <input id="adCpc" type="text" inputmode="numeric" placeholder="스토어팜 계정 합계" autocomplete="off"></label>
           <label for="adGfa">GFA <input id="adGfa" type="text" inputmode="numeric" placeholder="광고계정 합계" autocomplete="off"></label>
         </div>
-        <span class="break" id="adNote">합계 ÷ 1.1 (부가세 제외) 후 일반 : N배송 매출 비율로 나눕니다.</span>
+        <span class="break" id="adNote">CPC + GFA 합계를 그대로 일반 : N배송 매출 비율로 나눕니다.</span>
       </article>
       <article class="card">
         <h3><span class="step">ROAS</span>직접 ROAS (광고 REPORT)</h3>
@@ -603,7 +603,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
         <div>
           <h4><span class="step">3</span>광고비 · CPC, GFA 두 계정 각각</h4>
           <div class="path"><span>광고주센터</span><i>›</i><span>상단 계정책임자 설정</span><i>›</i><span>왼쪽 결제</span><i>›</i><span>비즈머니관리</span><i>›</i><span>소진내역</span><i>›</i><span>지난주 월~일</span><i>›</i><span>합계</span></div>
-          <ul><li>CPC = 스토어팜 계정(쇼핑검색), GFA = 광고계정. 합계를 그대로 위 칸에 넣으면 ÷1.1 해서 매출 비율로 나눕니다. 쿠폰부담액은 0.</li></ul>
+          <ul><li>CPC = 스토어팜 계정(쇼핑검색), GFA = 광고계정. 광고 REPORT 금액 그대로 위 칸에 넣으면 합계를 그대로 매출 비율로 나눕니다 (÷1.1 안 함). 쿠폰부담액은 0.</li></ul>
         </div>
         <div>
           <h4><span class="step">4</span>직접 ROAS</h4>
@@ -990,19 +990,22 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   const ref = { im: null, fw: null, inv: null, alias: null };
   function headerAt(rows, must) { for (let i = 0; i < Math.min(rows.length, 8); i++) { const h = (rows[i] || []).map(str); if (must.every(m => h.includes(m))) return i; } return -1; }
   function buildItemMap(wb) {
-    const out = { name: {}, code: {}, pid: {}, sheets: [] };
-    const SHEETS = [['스마트스토어', ['상품명', '전용상품명', '변경상품명'], ['상품번호(스토어)', '상품번호(윈도)']],
-                    ['스마트스토어 N배송', ['상품명', '스마트스토어 전용상품명', '3자품명'], ['상품번호(스토어)', '상품번호(윈도)', '상품번호(윈도우)']]];
-    for (const [sn, nameCols, pidCols] of SHEETS) {
+    const out = { name: {}, code: {}, pid: {}, altOf: {}, sheets: [] };
+    // 변경상품명 · 변경품번은 쿠팡 크롤링용으로 바꾼 이름/품번 (예: 버칸 → 체밍, WTSDR4i175 → WTSDR4i1755). 크롤링 시트는 그 상품번호 → 원래 품번.
+    const SHEETS = [['스마트스토어', ['상품명', '전용상품명', '변경상품명'], ['상품번호(스토어)', '상품번호(윈도)'], '변경품번'],
+                    ['스마트스토어 N배송', ['상품명', '스마트스토어 전용상품명', '3자품명'], ['상품번호(스토어)', '상품번호(윈도)', '상품번호(윈도우)'], '변경품번'],
+                    ['스마트스토어_크롤링', ['상품명'], ['상품번호'], '쿠팡품번']];
+    for (const [sn, nameCols, pidCols, altCol] of SHEETS) {
       const ws = wb.Sheets[sn]; if (!ws) continue;
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
       const hi = headerAt(rows, ['품번', '원가']); if (hi < 0) continue;
-      const h = rows[hi].map(str), ix = n => h.indexOf(n);
+      const h = rows[hi].map(str), ix = n => h.indexOf(n), costIx = h.map((v, i) => v === '원가' ? i : -1).filter(i => i >= 0);
       let n = 0;
       for (const r of rows.slice(hi + 1)) {
         const code = str(r[ix('품번')]); if (!code) continue;
-        const cost = num(r[ix('원가')]), alt = ix('변경품번') >= 0 ? str(r[ix('변경품번')]) : '';
-        const rec = { code, cost, sheet: sn === '스마트스토어' ? 'G' : 'N' };
+        const cost = costIx.map(i => num(r[i])).find(v => v) || 0, alt = ix(altCol) >= 0 ? str(r[ix(altCol)]) : '';
+        if (alt && alt !== code && !out.altOf[alt]) out.altOf[alt] = code;
+        const rec = { code, cost, sheet: sn === '스마트스토어 N배송' ? 'N' : 'G' };
         for (const c of nameCols) if (ix(c) >= 0) { const k = norm(r[ix(c)]); if (k && !out.name[k]) out.name[k] = rec; }
         if (!out.code[code] && cost) out.code[code] = cost;
         if (alt && !out.code[alt] && cost) out.code[alt] = cost;
@@ -1191,7 +1194,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     }
     const sum = agg.G.C + agg.N.C;
     const cpc = num($('#adCpc').value), gfa = num($('#adGfa').value), adAny = $('#adCpc').value.trim() !== '' || $('#adGfa').value.trim() !== '';
-    const adNet = Math.floor((cpc + gfa) / 1.1);
+    const adNet = Math.round(cpc + gfa); // 광고 REPORT 금액 그대로 (부가세 안 뺌)
     const adN = sum ? Math.round(adNet * agg.N.C / sum) : 0, adG = adNet - adN;
     const auto = nUnitAuto(agg.N.D), unitIn = num($('#nUnit').value), unit = $('#nUnit').value.trim() ? unitIn : auto.unit;
     const rows = {};
@@ -1228,7 +1231,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       const color = colorRaw.replace(/\s*\([^)]*\)?\s*$/, '').trim();
       // 수기 방식: 상품번호 → 아이템맵 품번이 신상 목록에 있으면 신상 (색은 따지지 않음). 아이템맵에 없을 때만 옵션 (품번) · 상품명 품번 순으로 찾음.
       const c0 = [m?.code, m?.alt, optCode, codeIn(l.name), !m ? costOf(l.name).code : null].filter(Boolean);
-      const cands = [...c0, ...c0.map(c => ref.alias?.code[c]).filter(Boolean)];
+      const cands = [...c0, ...c0.map(c => ref.im.altOf?.[c]).filter(Boolean), ...c0.map(c => ref.alias?.code[c]).filter(Boolean)];
       let code = cands.find(c => ref.fw.codes[c]);
       // 아이템맵에 상품번호가 없고 상품명 품번에 오타가 있는 경우 (예: 체밍 ‘WTSDR4i1755’ → WTSDR4i175): 신상 품번 + 1~2글자면 그 품번으로 보고 경고
       if (!m && !code) code = Object.keys(ref.fw.codes).find(fc => cands.some(c => c.startsWith(fc) && c.length - fc.length <= 2));
@@ -1362,7 +1365,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       $('#nUnitNote').textContent = 'N배송 ' + margin.rows.N.D + '개 ' + a.why + ' → ' + fmt(a.unit) + '원' + (margin.unitManual ? ' (지금은 직접 넣은 ' + fmt(margin.unit) + '원 사용)' : '');
       $('#nUnit').placeholder = '자동 ' + fmt(a.unit);
       if (!rn.value) { const last = num(ls.get('ssRow')), lp = ls.get('ssRowPeriod'); if (last && lp && lp !== margin.period) { const wks = Math.round((toDate(margin.period) - toDate(lp)) / 6048e5); if (wks > 0) rn.placeholder = '예상 ' + (last + CFG.rowStep * wks); } }
-      $('#adNote').textContent = margin.adAny ? '(' + fmt(margin.cpc) + ' + ' + fmt(margin.gfa) + ') ÷ 1.1 = ' + fmt(margin.adNet) + ' → 일반 ' + fmt(margin.rows.G.J) + ' · N배송 ' + fmt(margin.rows.N.J) + ' (매출 비율 ' + pct(margin.rows.G.C / (margin.rows.G.C + margin.rows.N.C)) + ' : ' + pct(margin.rows.N.C / (margin.rows.G.C + margin.rows.N.C)) + ')' : '합계 ÷ 1.1 (부가세 제외) 후 일반 : N배송 매출 비율로 나눕니다.';
+      $('#adNote').textContent = margin.adAny ? '(' + fmt(margin.cpc) + ' + ' + fmt(margin.gfa) + ') = ' + fmt(margin.adNet) + ' → 일반 ' + fmt(margin.rows.G.J) + ' · N배송 ' + fmt(margin.rows.N.J) + ' (매출 비율 ' + pct(margin.rows.G.C / (margin.rows.G.C + margin.rows.N.C)) + ' : ' + pct(margin.rows.N.C / (margin.rows.G.C + margin.rows.N.C)) + ')' : 'CPC + GFA 합계를 그대로 일반 : N배송 매출 비율로 나눕니다.';
     }
     renderMargin(margin); renderKPI(margin); renderTarget(target); renderNeed();
     const all = [...msgs, ...warnings(margin, target)];
@@ -1377,7 +1380,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
   async function processWeekly(buf, name) {
     const INV = 'WH-Out-Q (Weekly)', ALIAS = '작업품번 리스트_쿠팡';
     const wb = /\.csv$/i.test(name) ? { SheetNames: ['csv'], Sheets: { csv: XLSX.utils.aoa_to_sheet(await readRows(buf, name)) } }
-      : await readRows(buf, name, { all: true, pw: $('#wpw').value || '1234', sheets: [0, '스마트스토어', '스마트스토어 N배송', '26FW', INV, ALIAS] });
+      : await readRows(buf, name, { all: true, pw: $('#wpw').value || '1234', sheets: [0, '스마트스토어', '스마트스토어 N배송', '스마트스토어_크롤링', '26FW', INV, ALIAS] });
     const today = new Date().toLocaleDateString('ko-KR');
     const first = XLSX.utils.sheet_to_json(wb.Sheets[wb.Sheets[INV] ? INV : wb.Sheets[ALIAS] ? ALIAS : wb.SheetNames[0]], { header: 1, raw: false, defval: null });
     if (headerAt(first, ['ProductName', '품번']) >= 0) { ref.inv = { ...buildInventory(first), file: name, saved: today }; await dbSet('inv', ref.inv); renderRefs(); return '인벤토리 저장'; }
