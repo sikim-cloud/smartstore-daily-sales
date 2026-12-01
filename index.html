@@ -1444,7 +1444,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       ['po', '발주SKU리스트', '일반 · R 2달치 (3~4개)', 'PO_SKU_LIST_날짜.csv', ['물류', '발주SKU리스트', '1개월씩 2번 (오늘 기준 2달치)', '검색', '엑셀 다운로드'], '2.쿠팡발주서 시트 (납품율)'],
       ['ana', '애널리틱스 기본 물류 지표', '일반 · R 2개', 'basic_operation_rocket_날짜.csv', ['애널리틱스', '프리미엄 데이터 2.0', '기본 물류 지표(Rocket)', '지난주 월~일', '다운로드'], '쿠팡재고 · 쿠팡 수불내역 시트'],
       ['ad', '광고보고서 (상품 단위)', '일반계정만 1개', 'A00207667_pa_daily_vendorItem_날짜.xlsx', ['광고관리 (쿠팡 애즈 센터)', '광고보고서', '매출성장광고보고서', '기간: 지난주 · 일별 · 캠페인 모두선택', '구조: 캠페인 › 광고그룹 › 상품', '보고서 만들기 › 다운로드'], 'CPC 인입SKU 이익 · 키즈 CPC'],
-      ['stk', '셀메이트 재고', '1개', 'stk_stockList_날짜.csv', ['셀메이트', '재고관리', '재고 상품 관리', '재고 현황 목록', '확장필터 › 상품분류: 착한구두 · 리토', '검색 › 엑셀 다운로드 (양식: 재고확인)'], '2.재고현황 시트 (시간 꽤 걸림)'],
+      ['stk', '셀메이트 재고', '1개', 'stk_stockList_날짜.csv', ['셀메이트', '재고관리', '재고 상품 관리', '재고 현황 목록', '검색 › 엑셀 다운로드 (양식: 재고확인)'], '2.재고현황 시트 · 상품분류 필터 안 해도 됨 (착한구두 · 리토만 사이트가 남김) · 받은 파일은 엑셀로 열어 저장하지 말고 그대로 올리기'],
     ]],
     ['ref', '기준 파일', '한 번 올리면 이 브라우저가 기억 · 바뀐 주에만 다시', [
       ['im', 'B2B 쿠팡 ITEM MAP', '1개', '[B2B] 쿠팡 ITEM MAP.xlsx', ['[B2B] 쿠팡 ITEM MAP 구글시트', '파일', '다운로드', 'Microsoft Excel (.xlsx)'], 'SKU ID → 원가 · 쿠팡 공급가 · 품번 · 카테 · 신규 SKU 생기면 다시'],
@@ -1535,7 +1535,21 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
     if ((hi = headerAt(first, ['발주번호', 'SKU ID', '확정수량'])) >= 0) return add(F.po, '발주SKU리스트');
     if ((hi = headerAt(first, ['날짜', 'SKU ID', '현재재고수량', '출고수량'])) >= 0) return add(F.ana, '애널리틱스 기본 물류 지표');
     if ((hi = headerAt(first, ['광고집행 옵션ID', '광고비'])) >= 0) { F.ad = { name, rows: objs(first, hi) }; return '광고보고서'; }
-    if ((hi = headerAt(first, ['상품코드(카페)', '바코드번호'])) >= 0) { F.stk = { name, rows: first.slice(hi).map(r => (r || []).map(clean)) }; return '셀메이트 재고'; }
+    if ((hi = headerAt(first, ['상품코드(카페)', '바코드번호'])) >= 0) {
+      let rows = first.slice(hi).map(r => (r || []).map(clean));
+      const h = rows[0], ci = h.indexOf('상품분류');
+      // 맨 끝 빈 제목 열 (줄 끝 쉼표) 없애기
+      let w = h.length; while (w > 0 && !str(h[w - 1])) w--;
+      rows = rows.map(r => r.slice(0, w));
+      // 상품분류 착한구두 · 리토만 남기기 (이너블리 · 케이스공방 · 빈 칸 제외)
+      let drop = {};
+      if (ci >= 0) rows = [rows[0], ...rows.slice(1).filter(r => { const b = str(r[ci]); if (b === '착한구두' || b === '리토') return true; drop[b || '(빈 칸)'] = (drop[b || '(빈 칸)'] || 0) + 1; return false; })];
+      // 엑셀로 열었다 저장하면 바코드가 8.80039E+12처럼 잘림
+      const bi = ['바코드번호2', '바코드번호3'].map(k => h.indexOf(k)).filter(i => i >= 0);
+      const sci = rows.slice(1).filter(r => bi.some(i => /^\d(\.\d+)?E\+\d+$/i.test(str(r[i])))).length;
+      F.stk = { name, rows, drop, sci };
+      return '셀메이트 재고';
+    }
     throw new Error('어떤 파일인지 알아보지 못했습니다. 위 목록의 파일인지 확인해 주세요.');
   }
 
@@ -1616,7 +1630,10 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       const sb = all.filter(r => num(r['출고수량']) > 0).sort((a, b) => str(a['날짜']).localeCompare(str(b['날짜'])));
       R.sales = { rows: sb.map(r => [str(r['날짜']), str(r['SKU ID']), '', str(r['바코드']), '', '', num(r['출고수량'])]), qty: sum(sb, r => num(r['출고수량'])), first: str(sb[0]?.['날짜']), last: str(sb[sb.length - 1]?.['날짜']) };
     }
-    if (F.stk) R.stk = F.stk.rows;
+    if (F.stk) {
+      R.stk = F.stk.rows; R.stkDrop = Object.entries(F.stk.drop || {}).map(([k, v]) => k + ' ' + fmt(v) + '줄').join(' · ');
+      if (F.stk.sci) R.warn.push(['err', '셀메이트 재고 파일에서 바코드 ' + fmt(F.stk.sci) + '줄이 8.80039E+12처럼 잘려 있습니다. 엑셀로 열었다가 저장한 파일이에요. 셀메이트에서 받은 stk_stockList 파일을 열지 말고 그대로 올려 주세요 (착한구두 · 리토 거르기는 사이트가 합니다).']);
+    }
     if (REF.inv) R.wh = REF.inv.rows;
     // 입력값
     R.gmv = sumInput('#cpGmv'); R.adDay = sumInput('#cpAdDay');
@@ -1659,7 +1676,7 @@ ol.need li.ok .st { background: var(--accent-soft); color: var(--accent); }
       btns: [['WH-Out-Q 복사 (' + (R.wh ? fmt(R.wh.length) : 0) + '줄)', p + 'wh', !R.wh]], pre: R.wh ? prev(R.wh) : '' });
     S.push({ no: '5', title: '2.재고현황', off: !R.stk, meta: R.stk ? fmt(R.stk.length) + '줄 (제목 포함)' : '셀메이트 재고 필요',
       tgt: ['2.재고현황 시트', 'T1부터 (제목 줄 포함)'],
-      how: ['T열부터 오른쪽 기존 내용 전부 지우기', '<b>T1</b>을 누르고 붙여넣기', '왼쪽 ' + X.stkF + '열 수식을 맨 마지막 행까지 맞추기 (모자라면 끌어내리고, 남으면 지우기)', '사이트가 대신 한 일: 셀메이트 CSV의 =&quot;…&quot; 표기 정리'],
+      how: ['T열부터 오른쪽 기존 내용 전부 지우기', '<b>T1</b>을 누르고 붙여넣기', '왼쪽 ' + X.stkF + '열 수식을 맨 마지막 행까지 맞추기 (모자라면 끌어내리고, 남으면 지우기)', '사이트가 대신 한 일: 셀메이트 CSV의 =&quot;…&quot; 표기 정리 · 상품분류 착한구두 · 리토만 남김' + (R.stkDrop ? ' (뺀 줄: ' + esc(R.stkDrop) + ')' : '')],
       btns: [['재고현황 복사 (' + (R.stk ? fmt(R.stk.length) : 0) + '줄)', p + 'stk', !R.stk]], pre: R.stk ? prev(R.stk.slice(0, 3)) + '\n… 총 ' + fmt(R.stk.length) + '줄' : '' });
     S.push({ no: '6', title: 'PIVOT 새로고침', tgt: ['PIVOT 시트'], how: ['데이터 › <b>모두 새로 고침</b>', '피벗 필터 <b>HOOK2</b>에서 가장 오래된 주차 1개는 끄고, 새 주차(' + esc(R.week || '') + ')가 생겼으면 켜기', '여기까지가 RAW 데이터 넣는 과정'] });
     return S;
